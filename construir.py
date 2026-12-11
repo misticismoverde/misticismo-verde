@@ -618,6 +618,35 @@ def inserir_guia(h, px, pid, nome):
                 return h[:fim] + '\n<div class="mv-guia-faixa">' + bloco_guia(px, pid, nome) + '</div>\n' + h[fim:]
     return h
 
+def bloco_folheto(px, pid, nome):
+    """Chamada para baixar o folheto de um produto (fonte/downloads/folhetos/folheto-<id>.pdf)."""
+    pdf = f'downloads/folhetos/folheto-{pid}.pdf'
+    curto = nome.split(' — ')[0]
+    return f'''<div class="mv-guia-baixar">
+  <div class="mv-guia-ico" aria-hidden="true">📜</div>
+  <div class="mv-guia-txt">
+    <p class="mv-sobretitulo" style="color:#D69A6E;margin:0 0 4px">Comprou seu {curto}?</p>
+    <h3>Folheto: a lenda, o significado e o ritual</h3>
+    <p>O mesmo folheto que vai junto com a peça, para guardar no celular ou imprimir de novo. Em PDF, frente e verso, tamanho A5.</p>
+  </div>
+  <div class="mv-guia-btns">
+    <a class="mv-btn mv-btn-verde" href="{px}{pdf}" download>Baixar o folheto (PDF)</a>
+    <a class="mv-guia-abrir" href="{px}{pdf}" target="_blank" rel="noopener">Abrir no navegador</a>
+  </div>
+</div>'''
+
+def inserir_folheto(h, px, pid, nome):
+    """Coloca o bloco do folheto logo depois da seção de uso/ritual, se o PDF existir."""
+    if not os.path.exists(os.path.join(SAIDA, 'downloads', 'folhetos', f'folheto-{pid}.pdf')) or 'mv-folheto-faixa' in h: return h
+    for marca in ('id="rTitulo"', 'Clima do Norte'):
+        k = h.find(marca)
+        if k >= 0:
+            fim = h.find('</section>', k)
+            if fim >= 0:
+                fim += len('</section>')
+                return h[:fim] + '\n<div class="mv-guia-faixa mv-folheto-faixa">' + bloco_folheto(px, pid, nome) + '</div>\n' + h[fim:]
+    return h
+
 def aplicar_tema():
     for f in glob.glob(os.path.join(SAIDA, 'assets', '*.css')):
         if f.endswith('mv.css'): continue
@@ -627,9 +656,10 @@ def aplicar_tema():
         c = re.sub(r"'(Cinzel Decorative|Cinzel|Cormorant Garamond|IM Fell English)'", "'Playfair Display'", c)
         c = re.sub(r'color:\s*rgba\(245,\s*234,\s*216,\s*(0?\.\d+|1)\)', cor_texto, c)
         open(f, 'w', encoding='utf-8').write(c)
-    plantas_loja = {}
+    plantas_loja, nomes_prod = {}, {}
     for a in glob.glob(os.path.join(RAIZ, 'conteudo', 'produtos', '*.json')):
         d = json.load(open(a, encoding='utf-8'))
+        nomes_prod[os.path.basename(a)[:-5]] = d.get('nome', '')
         if d.get('categoria') == 'Plantas Vivas': plantas_loja[os.path.basename(a)[:-5]] = d.get('nome', '')
     for f in glob.glob(os.path.join(SAIDA, '**', '*.html'), recursive=True):
         rel = os.path.relpath(f, SAIDA).replace(os.sep, '/')
@@ -637,6 +667,7 @@ def aplicar_tema():
         h = ler(f)
         m_pl = re.match(r'produtos/produto-(.+)\.html$', rel)
         if m_pl and m_pl.group(1) in plantas_loja: h = inserir_guia(h, px, m_pl.group(1), plantas_loja[m_pl.group(1)])
+        if m_pl and m_pl.group(1) in nomes_prod: h = inserir_folheto(h, px, m_pl.group(1), nomes_prod[m_pl.group(1)])
         # fontes antigas que o site não carrega mais -> fontes da marca
         h = re.sub(r"'(Cinzel Decorative|Cinzel|Cormorant Garamond|IM Fell English)'", "'Playfair Display'", h)
         # cabeçalho

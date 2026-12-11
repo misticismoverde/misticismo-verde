@@ -58,3 +58,10 @@ Para uma planta nova sair bem no guia, preencha no painel:
 
 Jiboia Neon e Mini Espada têm páginas feitas à mão; os passos delas ficam em `guia/gerar_guia.py` (MANUAIS).
 Para gerar à mão: `python3 guia/gerar_guia.py`.
+
+## Folhetos de produto (PDF)
+
+Se existir `fonte/downloads/folhetos/folheto-<produto>.pdf`, a página daquele produto ganha sozinha o botão
+"Baixar o folheto", logo depois da seção de uso/ritual. Hoje: `folheto-muiraquita.pdf` (A5, frente e verso),
+feito a partir do design "Folheto Muiraquitã" no Claude. Mudou o folheto? Peça ao Claude para gerar o PDF de novo.
+Para outro produto, basta colocar o PDF com o nome do produto (o mesmo do arquivo em `conteudo/produtos`).
